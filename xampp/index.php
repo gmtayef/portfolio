@@ -110,5 +110,6 @@ $nav = ['About','Skills','Projects','Architecture'];
   <p class="muted">© 2026 G M Mota-Tahrin Tayef</p>
 </footer>
 <script src="assets/app.js"></script>
+<script src="assets/scene.js"></script>
 </body>
 </html>
