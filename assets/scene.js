@@ -20,7 +20,7 @@
   }
   // x, y as screen fractions; size; how fast it moves with scroll
   const solids = [[.08, .22, 46, .15, ico, icoE, '#00c3ff'], [.9, .3, 44, .28, tor, torE, '#b49bff'], [.82, .76, 34, .4, ico, icoE, '#ff5fd2'], [.035, .93, 30, .22, tor, torE, '#00c3ff']];
-  const net = Array.from({ length: innerWidth < 700 ? 30 : 65 }, () => ({ x: Math.random(), y: Math.random(), z: .4 + Math.random() * .6, vx: Math.random() - .5, vy: Math.random() - .5 }));
+  const net = Array.from({ length: innerWidth < 700 ? 22 : 65 }, () => ({ x: Math.random(), y: Math.random(), z: .4 + Math.random() * .6, vx: Math.random() - .5, vy: Math.random() - .5 }));
   const line = (a, b) => { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); };
 
   function terrain(t) {
@@ -57,7 +57,7 @@
       }
       g.globalAlpha = .7; g.fillStyle = '#b49bff'; g.beginPath(); g.arc(a.sx, a.sy, a.z * 2.2, 0, 6.283); g.fill();
     });
-    solids.forEach(([fx, fy, size, speed, pts, edges, color], k) => {
+    solids.slice(0, w < 700 ? 2 : 4).forEach(([fx, fy, size, speed, pts, edges, color], k) => {
       const a = t / 2600 + k, b = t / 3700 + k * 2;
       const y = (((fy * h - scrollY * speed) % (h + 200)) + h + 200) % (h + 200) - 100;
       const s = size * (w < 700 ? .6 : 1);
