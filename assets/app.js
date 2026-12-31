@@ -1,113 +1,88 @@
-const $ = (s) => document.querySelectorAll(s);
-const menu = document.getElementById('menu'), burger = document.getElementById('burger');
-const setMenu = (open) => { menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
-burger.onclick = () => setMenu(!menu.classList.contains('open'));
-menu.onclick = () => setMenu(false);
+const D = window.PORTFOLIO, $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const map = (a, f) => a.map(f).join('');
+const pills = (a) => `<ul class="pills">${map(a, (x) => `<li>${x}</li>`)}</ul>`;
+const ext = (url, label, cls = '') => `<a class="${cls}" href="${url}" target="_blank" rel="noopener">${label} ↗</a>`;
+const section = (id, kicker, title, body) => `<section id="${id}" class="reveal"><p class="kicker">${kicker}</p><h2>${title}</h2>${body}</section>`;
+const diagram = (nodes) => `<div class="diagram" role="img" aria-label="Flow: ${nodes.join(', ')}">${map(nodes, (n) => `<span>${n}</span>`)}</div>`;
 
-$('.tab').forEach((t) => t.onclick = () => {
-  $('.tab').forEach((o) => { o.classList.toggle('primary', o === t); o.setAttribute('aria-pressed', o === t); });
-  $('.flow').forEach((f, i) => f.hidden = i !== Number(t.dataset.i));
-});
+$('#main').innerHTML = `
+<section id="top" class="hero">
+  <div>
+    <p class="kicker"><b class="dot"></b>${D.status}</p>
+    <h1>${map(D.roles, (r) => `<span>${r}</span>`)}</h1>
+    <p class="lead">${D.value}</p>
+    <div class="row"><a class="btn" href="#work">Explore my work</a><a class="btn ghost" href="${D.cv}" target="_blank">View resume</a></div>
+  </div>
+  <div class="panel system">
+    <p class="kicker">system.pipeline · select a node</p>
+    <ol id="nodes">${map(D.pipeline, ([n], i) => `<li><button data-i="${i}"><small>0${i + 1}</small>${n}</button></li>`)}</ol>
+    <p id="detail" aria-live="polite"></p>
+  </div>
+</section>
+<div class="stats reveal">${map(D.stats, ([n, l]) => `<div class="panel"><strong>${n}</strong><span>${l}</span></div>`)}</div>
+<div class="strip" aria-label="Tech stack">${[...new Set(D.capabilities.flatMap((c) => c[1]))].join('<i>/</i>')}</div>
+${section('work', '01 / Selected work', 'Flagship projects', map(D.flagship, (p) => `
+  <article class="panel case">
+    <div>
+      <p class="kicker">${p.tag} · ${p.role}</p><h3>${p.title}</h3>
+      <h4>Problem</h4><p>${p.problem}</p><h4>Approach</h4><p>${p.approach}</p>
+      ${p.outcomes.length ? `<dl>${map(p.outcomes, ([n, l]) => `<div><dt>${n}</dt><dd>${l}</dd></div>`)}</dl>` : ''}
+      ${pills(p.stack)}
+      <div class="row">${map(Object.entries(p.links), ([l, u]) => ext(u, l, 'btn ghost small'))}</div>
+    </div>
+    <div class="preview">${diagram(p.flow)}</div>
+  </article>`) + `<h3 class="sub">Other projects</h3><div class="grid">${map(D.other, ([t, d, s, u]) => `<article class="panel"><h3>${t}</h3><p>${d}</p>${pills(s)}${ext(u, 'View')}</article>`)}</div>`)}
+${section('capabilities', '02 / Capabilities', 'What I work with', `<div class="grid">${map(D.capabilities, ([t, s, proof]) => `<article class="panel"><h3>${t}</h3>${pills(s)}<p class="proof">Used in → <a href="#work">${proof}</a></p></article>`)}</div>`)}
+${section('about', '03 / About', 'How I work', `<div class="about">
+  <img src="${D.photo}" alt="${D.name}" loading="lazy" width="720" height="1335">
+  <div>${map(D.about, (t) => `<p class="lead">${t}</p>`)}<ol class="timeline">${map(D.timeline, ([y, t]) => `<li><time>${y}</time><span>${t}</span></li>`)}</ol></div></div>`)}
+${section('contact', '04 / Contact', 'Let’s build something that works.', `<div class="grid three">${map(D.contact, ([t, d, s]) => `<a class="panel" href="mailto:${D.email}?subject=${encodeURIComponent(s)}"><h3>${t}</h3><p>${d}</p><span class="go">Email me →</span></a>`)}</div>
+  <div class="row links"><button class="btn" id="copy">Copy email</button>${ext(D.github, 'GitHub')}${D.linkedin ? ext(D.linkedin, 'LinkedIn') : ''}${map(Object.entries(D.socials), ([l, u]) => ext(u, l))}</div>`)}
+<footer>© ${new Date().getFullYear()} ${D.name}</footer>`;
 
-const copy = document.getElementById('copy');
-if (copy) copy.onclick = () => navigator.clipboard.writeText(copy.dataset.email)
-  .then(() => copy.textContent = 'Email copied', () => copy.textContent = copy.dataset.email);
+$('#cv').href = D.cv;
+const show = (i) => { $('#detail').textContent = D.pipeline[i][1]; $$('#nodes button').forEach((b, j) => b.setAttribute('aria-pressed', i === j)); };
+$$('#nodes button').forEach((b) => b.onclick = b.onmouseenter = b.onfocus = () => show(+b.dataset.i));
+show(0);
 
+const menu = (open) => { $('#menu').classList.toggle('open', open); $('#burger').setAttribute('aria-expanded', open); };
+$('#burger').onclick = () => menu(!$('#menu').classList.contains('open'));
+$('#menu').onclick = () => menu(false);
+
+const setTheme = (t) => { document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} };
+try { setTheme(localStorage.getItem('theme') || 'dark'); } catch {}
+$('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+const copyEmail = () => navigator.clipboard.writeText(D.email).then(() => $('#copy').textContent = 'Email copied ✓', () => $('#copy').textContent = D.email);
+$('#copy').onclick = copyEmail;
+
+// Cmd/Ctrl + K search
+const items = [
+  ...['work', 'capabilities', 'about', 'contact'].map((id) => [`Go to ${id}`, '', () => location.hash = id]),
+  ...[...D.flagship.map((p) => [p.title, p.stack.join(' ')]), ...D.other.map((o) => [o[0], o[2].join(' ')])].map(([t, k]) => [t, k, () => location.hash = 'work']),
+  ...D.capabilities.map(([t, s]) => [t, s.join(' '), () => location.hash = 'capabilities']),
+  ['Download resume', 'cv pdf', () => $('#cv').click()], ['Copy email', 'contact mail', copyEmail], ['Open GitHub', 'code', () => window.open(D.github, '_blank', 'noopener')]
+];
+let found = [];
+const search = () => {
+  const q = $('#q').value.toLowerCase();
+  found = items.filter(([t, k]) => `${t} ${k}`.toLowerCase().includes(q));
+  $('#results').innerHTML = found.length ? map(found, ([t], i) => `<li><button data-i="${i}">${t}</button></li>`) : '<li class="none">No matches</li>';
+};
+const run = (i) => { if (!found[i]) return; $('#palette').close(); found[i][2](); };
+const openPalette = () => { if ($('#palette').open) return; $('#q').value = ''; search(); $('#palette').showModal(); };
+$('#cmd').onclick = openPalette;
+$('#q').oninput = search;
+$('#q').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); run(0); } };
+$('#results').onclick = (e) => { const b = e.target.closest('button'); if (b) run(+b.dataset.i); };
+$('#palette').onclick = (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); };
+addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); } });
+
+// Card hover light and scroll reveal
+$$('.panel').forEach((el) => el.onpointermove = (e) => { const r = el.getBoundingClientRect(); el.style.setProperty('--x', `${e.clientX - r.left}px`); el.style.setProperty('--y', `${e.clientY - r.top}px`); });
 if ('IntersectionObserver' in window) {
   document.documentElement.classList.add('js');
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }));
-  $('.reveal').forEach((el) => io.observe(el));
+  $$('.reveal').forEach((el) => io.observe(el));
 }
-
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Starfield with depth: stars drift towards the viewer and shift with the pointer.
-const cv = document.getElementById('stars'), c = cv.getContext('2d');
-const stars = Array.from({ length: 1500 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() }));
-let w, h, mx = 0, my = 0, last = 0;
-function draw(time) {
-  const dt = Math.min(time - last, 50) || 0; last = time;
-  c.clearRect(0, 0, w, h);
-  for (const s of stars) {
-    if (!still) s.z = (s.z - dt / 40000 + 1) % 1;
-    const k = 1 / (s.z + .25), depth = 1 - s.z;
-    c.globalAlpha = .15 + depth * .75; c.fillStyle = s.x > .6 ? '#00c3ff' : '#cfc4ff';
-    c.fillRect(w / 2 + (s.x * w * .5 - mx * 40) * k, h / 2 + (s.y * h * .5 - my * 40) * k, depth * 2.2, depth * 2.2);
-  }
-  if (!still) requestAnimationFrame(draw);
-}
-const size = () => { w = cv.width = innerWidth; h = cv.height = innerHeight; if (still) draw(0); };
-addEventListener('resize', size); size();
-if (!still) requestAnimationFrame(draw);
-addEventListener('pointermove', (e) => { mx = e.clientX / w - .5; my = e.clientY / h - .5; });
-
-// Hero labels orbit the portrait in real 3D, passing behind and in front of it.
-const chips = [...$('.chip')], stage = document.querySelector('.tilt'), heights = [34, 72, 46, 84, 58, 92, 40];
-function orbit(time) {
-  const R = stage.clientWidth * .52;
-  chips.forEach((el, i) => {
-    const a = time / 3200 + i * 2 * Math.PI / chips.length;
-    el.style.top = heights[i] + '%';
-    el.style.transform = `translate3d(calc(-50% + ${Math.cos(a) * R}px), -50%, ${Math.sin(a) * R * .8}px)`;
-  });
-  if (!still) requestAnimationFrame(orbit);
-}
-orbit(0);
-
-// Skill globe: drag to spin.
-const globe = document.getElementById('globe');
-const names = [...$('#skills li')].map((li) => li.textContent);
-const tags = names.map((name, i) => {
-  const el = globe.appendChild(document.createElement('span')); el.textContent = name;
-  const y = 1 - (i + .5) * 2 / names.length, r = Math.sqrt(1 - y * y), a = i * 2.39996;
-  return { el, x: Math.cos(a) * r, y, z: Math.sin(a) * r };
-});
-let ry = 0, rx = -.25, vy = .004, drag = null, seen = false;
-function place() {
-  const R = Math.min(globe.clientWidth * .38, globe.clientHeight * .43);
-  for (const t of tags) {
-    const x = t.x * Math.cos(ry) + t.z * Math.sin(ry), z0 = t.z * Math.cos(ry) - t.x * Math.sin(ry);
-    const y = t.y * Math.cos(rx) - z0 * Math.sin(rx), z = t.y * Math.sin(rx) + z0 * Math.cos(rx);
-    t.el.style.transform = `translate(-50%,-50%) translate(${x * R}px,${y * R}px) scale(${.75 + (z + 1) * .2})`;
-    t.el.style.opacity = .25 + (z + 1) * .375; t.el.style.zIndex = Math.round((z + 1) * 50);
-  }
-}
-globe.onpointerdown = (e) => { drag = [e.clientX, e.clientY]; globe.setPointerCapture(e.pointerId); };
-globe.onpointerup = globe.onpointercancel = () => drag = null;
-globe.onpointermove = (e) => {
-  if (!drag) return;
-  vy = (e.clientX - drag[0]) * .006; ry += vy; rx -= (e.clientY - drag[1]) * .006; drag = [e.clientX, e.clientY]; place();
-};
-function spin() { if (seen && !drag) { ry += vy; vy += (.004 - vy) * .03; place(); } requestAnimationFrame(spin); }
-new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(globe);
-place(); if (!still) spin();
-
-const bar = document.getElementById('progress');
-addEventListener('scroll', () => bar.style.transform = `scaleX(${scrollY / (document.body.scrollHeight - innerHeight)})`, { passive: true });
-
-// 3D tilt: the portrait follows the pointer anywhere in the hero; cards tilt under the mouse.
-if (!still) {
-  const hero = document.getElementById('about'), tilt = document.querySelector('.tilt');
-  const pos = (e, el) => { const b = el.getBoundingClientRect(); return [(e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5]; };
-  hero.addEventListener('pointermove', (e) => { const [x, y] = pos(e, hero); tilt.style.setProperty('--ry', x * 28 + 'deg'); tilt.style.setProperty('--rx', y * -12 + 'deg'); });
-  hero.addEventListener('pointerleave', () => { tilt.style.setProperty('--ry', '0deg'); tilt.style.setProperty('--rx', '0deg'); });
-  $('.card:has(h3)').forEach((card) => {
-    card.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const [x, y] = pos(e, card); card.style.transform = `perspective(900px) rotateY(${x * 7}deg) rotateX(${y * -7}deg)`; });
-    card.addEventListener('pointerleave', () => card.style.transform = '');
-  });
-}
-
-// Static hosting: refresh the repository cards from GitHub in the visitor's browser.
-fetch('https://api.github.com/users/gmtayef/repos?sort=updated&per_page=6')
-  .then((r) => r.ok ? r.json() : Promise.reject())
-  .then((repos) => {
-    if (!repos.length) return;
-    const add = (parent, tag, text, cls = '') => { const el = parent.appendChild(document.createElement(tag)); el.textContent = text; el.className = cls; return el; };
-    const grid = document.querySelector('#repositories .grid'); grid.textContent = '';
-    for (const r of repos) {
-      const a = add(grid, 'a', '', 'card glass'); a.href = r.html_url; a.target = '_blank'; a.rel = 'noopener';
-      add(a, 'h3', r.name); add(a, 'p', r.description || 'No description provided.', 'muted');
-      add(a, 'small', `${r.language || 'Other'}   ★ ${r.stargazers_count}`);
-    }
-    document.querySelector('#repositories > p').textContent = 'Public repositories from GitHub.';
-  })
-  .catch(() => {});
+if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
